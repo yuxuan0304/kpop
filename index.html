@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KPOP 猜謎遊戲</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* 自定義樣式和字體 */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a2e; /* 深紫色背景 */
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .game-container {
+            background-color: #0f0a1c; /* 更深的背景 */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 1.5rem;
+            max-width: 500px;
+            width: 100%;
+            padding: 30px;
+            animation: fadeIn 0.8s ease-out;
+        }
+        .kpop-button {
+            transition: all 0.2s ease-in-out;
+            background-image: linear-gradient(to right, #e91e63, #ff69b4); /* K-Pop 粉色漸變 */
+            border: none;
+            color: white;
+            font-weight: 700;
+        }
+        .kpop-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(233, 30, 99, 0.4);
+        }
+        .kpop-input {
+            border: 2px solid #ff69b4;
+            background-color: #2a2438;
+            color: white;
+        }
+        .kpop-input:focus {
+            ring: 3px;
+            ring-color: #e91e63;
+            border-color: #e91e63;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 讓圖片佔滿容器寬度 */
+        .question-image {
+            width: 100%;
+            height: auto;
+            border-radius: 0.75rem;
+            margin-bottom: 20px;
+        }
+        .timer-bar-container {
+            height: 10px;
+            background-color: #2a2438;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        #timer-bar {
+            height: 100%;
+            width: 100%;
+            transition: width 1s linear, background-color 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container" class="game-container">
+    <h1 class="text-3xl font-bold text-center mb-6 tracking-wider text-pink-400">K-Pop 團體猜謎 (挑戰模式)</h1>
+
+    <!-- 遊戲區 -->
+    <div id="quiz-section">
+        <div class="timer-bar-container">
+            <div id="timer-bar" class="bg-pink-500"></div>
+        </div>
+        
+        <div id="question-card" class="bg-[#2a2438] p-6 rounded-xl mb-6">
+            <p id="question-number" class="text-sm font-semibold text-pink-300 mb-2">問題 1 / 5</p>
+            
+            <!-- 猜謎圖片/線索區 -->
+            <img id="logo-image" class="question-image" alt="K-Pop 團體線索" onerror="this.onerror=null; this.src='https://placehold.co/440x200/2a2438/ffffff?text=KPOP+Clue';" />
+            
+            <p id="clue-text" class="text-lg font-medium text-center text-gray-300"></p>
+        </div>
+
+        <div class="flex flex-col gap-3">
+            <input type="text" id="answer-input" placeholder="請輸入團體名稱 (英文)" class="kpop-input w-full p-3 rounded-lg text-center focus:outline-none focus:ring">
+            
+            <button id="submit-button" class="kpop-button w-full py-3 rounded-lg text-lg">
+                提交答案
+            </button>
+        </div>
+
+        <p id="message-area" class="text-center mt-4 text-sm font-medium h-6"></p>
+
+        <div id="score-display" class="text-center mt-4 text-gray-400 text-sm">得分: <span id="score-value">0</span></div>
+    </div>
+
+    <!-- 成功結尾區 (預設隱藏) -->
+    <div id="success-section" class="hidden text-center p-8 bg-green-900/50 border border-green-700 rounded-xl mt-6">
+        <h2 class="text-3xl font-extrabold mb-4 text-green-400">🎉 恭喜您！任務完成！ 🎉</h2>
+        <p class="text-lg mb-6 text-gray-200">您對 K-Pop 的知識令人驚嘆！作為獎勵，這是您的專屬折扣碼：</p>
+        
+        <div class="bg-yellow-800/50 border-2 border-yellow-500 rounded-lg p-4 mb-6">
+            <code id="discount-code" class="text-3xl font-mono tracking-widest text-yellow-300 select-all">KPOPWINNER2025</code>
+        </div>
+
+        <button id="copy-button" class="kpop-button bg-blue-500 hover:bg-blue-600 px-6 py-2 rounded-lg text-base">
+            複製折扣碼
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // 總題庫 (8 題，確保每輪遊戲隨機性)
+    const fullQuizPool = [
+        {
+            clue: "這個團體有七位成員，他們的代表色常與紫色相關，且名稱意指『防彈少年團』。",
+            answer: "BTS",
+            logoUrl: "https://placehold.co/440x200/8A2BE2/FFFFFF?text=Clue+1%3A+Seven+Purple+Shields"
+        },
+        {
+            clue: "這個團體有四位成員，名稱由兩種顏色組成，代表著美麗與強大並存。",
+            answer: "BLACKPINK",
+            logoUrl: "https://placehold.co/440x200/000000/FFC0CB?text=Clue+2%3A+Black+and+Pink"
+        },
+        {
+            clue: "這個女團有九位成員，她們的粉絲名為 ONCE，並以活潑、充滿活力的風格聞名。",
+            answer: "TWICE",
+            logoUrl: "https://placehold.co/440x200/FFD700/800080?text=Clue+3%3A+9+Members+and+Lollipop"
+        },
+        {
+            clue: "這個男團的名稱意為『明日 X 一起』，是 Big Hit Entertainment 旗下的第二個男子團體，以魔法和青春的煩惱為概念。",
+            answer: "TXT",
+            logoUrl: "https://placehold.co/440x200/3A53FF/FFFFFF?text=Clue+4%3A+Tomorrow+X+Together"
+        },
+        {
+            clue: "她們是 JYP 旗下的五人女團，以『itzy』開頭的口號和『我就是我 (Dalla Dalla)』的自信概念迅速走紅。",
+            answer: "ITZY",
+            logoUrl: "https://placehold.co/440x200/E60000/FFFFFF?text=Clue+5%3A+JYP+5+Members"
+        },
+        {
+            clue: "這個團體以超能力和外星人概念出道，粉絲名為 EXO-L，名稱源自太陽系外的行星 'Exoplanet'。",
+            answer: "EXO",
+            logoUrl: "https://placehold.co/440x200/0A3D62/FFFFFF?text=Clue+6%3A+Exoplanet+Powers"
+        },
+        {
+            clue: "這個女團的名稱代表著柔和和強烈的概念並存 (Red and Velvet)，她們有五位成員，是 SM Entertainment 旗下團體。",
+            answer: "RED VELVET",
+            logoUrl: "https://placehold.co/440x200/CD5C5C/FFFFFF?text=Clue+7%3A+Red+and+Velvet"
+        },
+        {
+            clue: "這個男團共有 13 位成員，他們透過『3 個分隊 + 1 個團體 + 13 位成員 = 17』的結構運作。",
+            answer: "SEVENTEEN",
+            logoUrl: "https://placehold.co/440x200/F5A623/FFFFFF?text=Clue+8%3A+13+Members+3+Units"
+        }
+    ];
+
+    let currentQuizSet = []; // 實際進行遊戲的 5 題
+    const MAX_QUESTIONS = 5; // 每局固定 5 題
+    let score = 0;
+    const maxRetries = 1; // **已更新：每題只有 1 次機會 (無重試)**
+    let currentRetries = 0;
+    
+    // 計時器相關變數
+    let timerInterval;
+    const TIME_LIMIT = 20; // 每題 20 秒
+    let questionsAnswered = 0; // 追蹤已回答（成功或失敗）的題數
+
+    // 獲取 DOM 元素
+    const quizSection = document.getElementById('quiz-section');
+    const successSection = document.getElementById('success-section');
+    const questionNumberEl = document.getElementById('question-number');
+    const logoImageEl = document.getElementById('logo-image');
+    const clueTextEl = document.getElementById('clue-text');
+    const answerInput = document.getElementById('answer-input');
+    const submitButton = document.getElementById('submit-button');
+    const messageArea = document.getElementById('message-area');
+    const scoreValueEl = document.getElementById('score-value');
+    const copyButton = document.getElementById('copy-button');
+    const discountCodeEl = document.getElementById('discount-code');
+    const timerBarEl = document.getElementById('timer-bar');
+
+    /**
+     * Fisher-Yates Shuffle 函式：打亂陣列順序
+     * @param {Array} array 要被打亂的陣列
+     */
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            // ES6 解構賦值交換元素
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    /**
+     * 重置並啟動計時器
+     */
+    function startTimer() {
+        let timeLeft = TIME_LIMIT;
+        
+        // 重置樣式
+        timerBarEl.style.width = '100%';
+        timerBarEl.classList.remove('bg-red-500');
+        timerBarEl.classList.add('bg-pink-500');
+
+        if (timerInterval) clearInterval(timerInterval);
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            const percentage = (timeLeft / TIME_LIMIT) * 100;
+            timerBarEl.style.width = percentage + '%';
+            
+            // 時間快用完時變色 (最後 5 秒變紅)
+            if (timeLeft <= 5 && !timerBarEl.classList.contains('bg-red-500')) {
+                timerBarEl.classList.remove('bg-pink-500');
+                timerBarEl.classList.add('bg-red-500');
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeOut();
+            }
+        }, 1000);
+    }
+
+    /**
+     * 停止計時器
+     */
+    function resetTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+    }
+
+    /**
+     * 處理時間到期的邏輯
+     */
+    function handleTimeOut() {
+        // 確保陣列非空
+        if (currentQuizSet.length === 0) return;
+
+        const correctAnswer = currentQuizSet[0].answer.toUpperCase();
+        messageArea.textContent = `⏰ 時間到！正確答案是：${correctAnswer}。自動切換到下一題。`;
+        messageArea.className = 'text-center mt-4 text-sm font-medium text-red-500 h-6';
+        
+        // 禁用輸入，避免在計時器超時後繼續回答
+        answerInput.disabled = true;
+        submitButton.disabled = true;
+        
+        // 延遲後跳轉到下一題
+        setTimeout(() => {
+            answerInput.disabled = false;
+            submitButton.disabled = false;
+            
+            // 時間到期視為本題失敗，移除本題並打亂剩下的題目
+            currentQuizSet.shift(); 
+            if (currentQuizSet.length > 1) {
+                 shuffleArray(currentQuizSet);
+            }
+            questionsAnswered++;
+            
+            loadQuestion();
+        }, 1500);
+    }
+
+    /**
+     * 載入當前問題的資料到 UI
+     */
+    function loadQuestion() {
+        // 檢查是否完成所有問題
+        if (currentQuizSet.length === 0) {
+            showSuccessScreen();
+            resetTimer(); // 確保遊戲結束時停止計時器
+            return;
+        }
+
+        // 當前問題總是陣列的第一個元素
+        const question = currentQuizSet[0];
+        
+        // 更新問題進度 (總題數固定為 MAX_QUESTIONS)
+        questionNumberEl.textContent = `問題 ${questionsAnswered + 1} / ${MAX_QUESTIONS}`;
+        logoImageEl.src = question.logoUrl;
+        clueTextEl.textContent = question.clue;
+        answerInput.value = '';
+        messageArea.textContent = '';
+        currentRetries = 0; // 重置嘗試次數 (雖然現在只有 1 次機會)
+        
+        logoImageEl.alt = `K-Pop 團體線索：${question.clue}`;
+
+        // 啟動計時器
+        startTimer();
+    }
+
+    /**
+     * 檢查使用者輸入的答案
+     */
+    function checkAnswer() {
+        // 確保陣列非空
+        if (currentQuizSet.length === 0) return;
+
+        const userAnswer = answerInput.value.trim().toUpperCase();
+        // 當前正確答案是陣列的第一個元素
+        const correctAnswer = currentQuizSet[0].answer.toUpperCase();
+
+        if (userAnswer === correctAnswer) {
+            resetTimer(); // 答對立即停止計時
+            messageArea.textContent = '✅ 正確！進入下一題。';
+            messageArea.className = 'text-center mt-4 text-sm font-medium text-green-400 h-6';
+            score++;
+            scoreValueEl.textContent = score;
+            questionsAnswered++; // 計數已回答題數
+
+            // 移除已答對的題目
+            currentQuizSet.shift(); 
+
+            // 核心邏輯：過關後打亂剩下的題目
+            if (currentQuizSet.length > 1) { 
+                shuffleArray(currentQuizSet);
+            }
+
+            // 延遲後載入下一題
+            setTimeout(() => {
+                loadQuestion();
+            }, 1000);
+        } else {
+            // **單次錯誤處理邏輯 (無重試)**
+            currentRetries++;
+            if (currentRetries >= maxRetries) {
+                resetTimer(); // 停止計時
+                messageArea.textContent = `❌ 答錯了！正確答案是：${correctAnswer}。自動切換到下一題。`;
+                messageArea.className = 'text-center mt-4 text-sm font-medium text-red-400 h-6';
+                
+                // 禁用輸入和按鈕
+                answerInput.disabled = true;
+                submitButton.disabled = true;
+
+                // 延遲後跳轉到下一題 (未答對不計分)
+                setTimeout(() => {
+                    answerInput.disabled = false;
+                    submitButton.disabled = false;
+                    
+                    // 嘗試失敗，移除本題並打亂剩下的題目
+                    currentQuizSet.shift(); 
+                    if (currentQuizSet.length > 1) {
+                         shuffleArray(currentQuizSet);
+                    }
+                    questionsAnswered++; // 計數已回答題數
+                    
+                    loadQuestion();
+                }, 1500);
+            }
+            // 由於 maxRetries = 1，此處不再需要顯示「您還有 X 次機會」的邏輯。
+        }
+    }
+
+    /**
+     * 顯示自定義的提示視窗 (取代 alert())
+     */
+    function alertModal(title, message) {
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4';
+        modal.innerHTML = `
+            <div class="bg-gray-800 p-8 rounded-xl max-w-sm w-full shadow-2xl border border-pink-500">
+                <h3 class="text-2xl font-bold mb-4 text-pink-400">${title}</h3>
+                <p class="text-gray-200 mb-6">${message}</p>
+                <button id="modal-close" class="kpop-button w-full py-2 rounded-lg">確定</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        document.getElementById('modal-close').onclick = () => {
+            document.body.removeChild(modal);
+            location.reload();
+        };
+    }
+
+    /**
+     * 顯示成功的結尾畫面和折扣碼
+     */
+    function showSuccessScreen() {
+        quizSection.classList.add('hidden');
+        successSection.classList.remove('hidden');
+    }
+
+    /**
+     * 複製折扣碼到剪貼簿
+     */
+    function copyDiscountCode() {
+        const code = discountCodeEl.textContent;
+        const tempInput = document.createElement('textarea');
+        tempInput.value = code;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        
+        try {
+            const successful = document.execCommand('copy');
+            if (successful) {
+                copyButton.textContent = '已複製！';
+                copyButton.classList.add('bg-green-500', 'hover:bg-green-500');
+                copyButton.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                setTimeout(() => {
+                    copyButton.textContent = '複製折扣碼';
+                    copyButton.classList.remove('bg-green-500', 'hover:bg-green-500');
+                    copyButton.classList.add('bg-blue-500', 'hover:bg-blue-600');
+                }, 2000);
+            } else {
+                messageArea.textContent = '無法自動複製，請手動選取代碼。';
+                messageArea.className = 'text-center mt-4 text-sm font-medium text-yellow-400 h-6';
+            }
+        } catch (err) {
+            console.error('Failed to copy text: ', err);
+            messageArea.textContent = '複製功能出現錯誤，請手動選取代碼。';
+            messageArea.className = 'text-center mt-4 text-sm font-medium text-yellow-400 h-6';
+        }
+        
+        document.body.removeChild(tempInput);
+    }
+
+    // 事件監聽器
+    submitButton.addEventListener('click', checkAnswer);
+    answerInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            checkAnswer();
+        }
+    });
+    copyButton.addEventListener('click', copyDiscountCode);
+
+    // 遊戲初始化：首次載入時從總題庫中隨機選取 5 題
+    window.onload = () => {
+        // 1. 打亂整個題庫
+        shuffleArray(fullQuizPool);
+        // 2. 選出前 MAX_QUESTIONS 作為本局遊戲題目
+        currentQuizSet = fullQuizPool.slice(0, MAX_QUESTIONS);
+        loadQuestion();
+    };
+</script>
+
+</body>
+</html>
